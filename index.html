@@ -2648,7 +2648,7 @@ function drawTutorial(){
 }
 
 /* ---------- menus ---------- */
-const MENUS=["ways","story","privacy","modes","family","players","menu","levels","options","how","cups","shop","worlds","missions","trophies","more","records","about","backup"];
+const MENUS=["install","ways","story","privacy","modes","family","players","menu","levels","options","how","cups","shop","worlds","missions","trophies","more","records","about","backup"];
 const isMenu=()=>MENUS.includes(mode);
 let ask=null, from="menu", setTab=0, howPage=0, shopTab=0, trophyPage=0;
 function confirmAsk(q,yes){ ask={q,yes}; }
@@ -2745,6 +2745,7 @@ function drawMenu(){
   g.fillStyle=sand; g.fillRect(0,py-70,W,H-py+70);
   logo();
   const n=nextLevel(), stars=totalStars();
+  if(canInstall()) button("Install",W-54-8-88,12,88,44,"#26a69a",install);
   /* the big play button breathes and shines */
   const k=1+Math.sin(clock*3.2)*.018, pw=bw*k, hh=ph*k, px=(W-pw)/2, pty=py-(hh-ph)/2;
   block(px,pty,pw,hh,hh*.34,"#ff7a45","#d8231f");
@@ -2932,6 +2933,25 @@ function drawHow(){
 }
 let installAsk=null;
 window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); installAsk=e; });
+let installed=false;
+window.addEventListener("appinstalled",()=>{ installed=true; installAsk=null; say2("Installed! Find it on your home screen."); });
+/* no button when the game is already opened from the home screen */
+const canInstall=()=>!installed&&!navigator.standalone&&!(window.matchMedia&&["standalone","fullscreen"].some(k=>matchMedia("(display-mode: "+k+")").matches));
+function install(){
+  if(installAsk){ const p=installAsk; installAsk=null; try{ p.prompt(); return; }catch(e){} }
+  mode="install";
+}
+function drawInstall(){
+  panel("Install the game",()=>{mode="menu";});
+  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  const lines=ios?["1. Open this game in Safari.","2. Tap the Share button.","3. Tap Add to Home Screen.","4. Tap Add."]
+    :["1. Open this game in Chrome.","2. Tap the menu \u22EE at the top.","3. Tap Add to Home screen","or Install app."];
+  const bw=colW(), x=(W-bw)/2;
+  card(x,90,bw,lines.length*42+28,"#1f6fb8");
+  lines.forEach((l,i)=>text(l,W/2,90+36+i*42,Math.min(19,bw*.052),"#fff","#0c3d6c"));
+  text("Then it opens like an app.",W/2,90+lines.length*42+62,16,"#fff59d","#4a2a12");
+  button("OK",x,90+lines.length*42+92,bw,54,"#26a69a",()=>{mode="menu";});
+}
 function drawMore(){
   panel("More",()=>{mode="menu";});
   const bw=Math.min(280,W-40), x=(W-bw)/2; let y=100;
@@ -2939,7 +2959,7 @@ function drawMore(){
   row("My records","#1f86e8",()=>{mode="records";});
   row("Save code","#26a69a",()=>{mode="backup";});
   row("Privacy","#8e5bd6",()=>{mode="privacy";});
-  if(installAsk) row("Install the game","#ff8a50",()=>{ const p=installAsk; installAsk=null; try{ p.prompt(); }catch(e){} });
+  if(canInstall()) row("Install the game","#ff8a50",install);
   row("About","#f0a500",()=>{mode="about";});
   row("Start over","#e8332f",()=>confirmAsk("Erase stars, shells and hats?",()=>{ SET.best={}; SET.bank=0; SET.own={}; SET.hat=0; SET.trail=0; SET.skin=0; SET.style=0; SET.times={}; SET.hunt={}; SET.story=0; SET.worldWon={}; SET.dtrack={}; SET.names=["","",""]; SET.family=[]; SET.who=""; for(let i=0;i<LEVELS.length;i++){ try{localStorage.removeItem("fs_ghost_"+i);}catch(e){} } SET.stats={}; SET.trophies={}; SET.cups={}; SET.daily=null; SET.taught=0; save(); say2("All new!"); }));
 }
@@ -3052,7 +3072,7 @@ window.addEventListener("popstate",()=>{
 });
 
 let lastMode="menu", fade=0, prevDraw=0;
-const SCREENS={ways:drawWays,story:drawStory,privacy:drawPrivacy,modes:drawModes,family:drawFamily,players:drawPlayers,menu:drawMenu,levels:drawLevels,worlds:drawWorlds,options:drawOptions,how:drawHow,pause:drawPause,cups:drawCups,shop:drawShop,missions:drawMissions,trophies:drawTrophies,more:drawMore,records:drawRecords,about:drawAbout,backup:drawBackup};
+const SCREENS={install:drawInstall,ways:drawWays,story:drawStory,privacy:drawPrivacy,modes:drawModes,family:drawFamily,players:drawPlayers,menu:drawMenu,levels:drawLevels,worlds:drawWorlds,options:drawOptions,how:drawHow,pause:drawPause,cups:drawCups,shop:drawShop,missions:drawMissions,trophies:drawTrophies,more:drawMore,records:drawRecords,about:drawAbout,backup:drawBackup};
 const shadeBox=document.getElementById("shade");
 /* loading: build the beach, warm up the drawing, then let the race begin */
 const loadBox=document.getElementById("load"), loadBar=document.getElementById("loadbar"), loadTip=document.getElementById("loadtip");
